@@ -60,9 +60,16 @@ async def handle_message(
         )
 
 
-async def start_consumer() -> AbstractRobustConnection:
-    """큐 소비를 시작하고 연결을 돌려준다. 닫는 것은 부른 쪽의 몫이다."""
+async def start_consumer() -> AbstractRobustConnection | None:
+    """큐 소비를 시작하고 연결을 돌려준다. 닫는 것은 부른 쪽의 몫이다.
+
+    Returns:
+        AbstractRobustConnection | None: 시작한 연결. 꺼져 있으면 None
+    """
     settings = get_settings()
+    if not settings.evaluation_mq_enabled:
+        logger.info("EVALUATION_MQ_ENABLED가 꺼져 있어 채점 소비자를 띄우지 않음")
+        return None
 
     connection = await aio_pika.connect_robust(settings.rabbitmq_url)
     channel = await connection.channel()
