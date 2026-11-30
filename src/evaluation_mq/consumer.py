@@ -1,6 +1,7 @@
 """자연어 풀이 채점 요청을 RabbitMQ에서 꺼내 채점하고 결과를 발행한다.
 
 HTTP 경로(/api/llm/evaluation)와 같은 evaluate()를 쓴다. 입구만 다르다.
+어떤 요청이든 결과를 하나 돌려준다. 돌려주지 않으면 백엔드가 계속 기다린다.
 """
 
 import logging
@@ -13,12 +14,41 @@ from aio_pika.abc import (
     AbstractRobustChannel,
     AbstractRobustConnection,
 )
+from pydantic import ValidationError
 
 from src.core.config import get_settings
+from src.core.enums import ErrorCode
 from src.problem import evaluation as evaluation_service
 from src.schema.evaluation import EvaluationRequest, EvaluationResponse
 
 logger = logging.getLogger(__name__)
+
+
+def failure(reason: str) -> EvaluationResponse:
+    """채점하지 못했음을 알리는 응답. 점수 자리는 비워 둔다."""
+    return EvaluationResponse(
+        success=False,
+        message=reason,
+        error_code=ErrorCode.EVALUATION_FAILED,
+    )
+
+
+async def publish_response(
+    channel: AbstractRobustChannel,
+    message: AbstractIncomingMessage,
+    response: EvaluationResponse,
+) -> None:
+    """채점 결과를 결과 큐에 넣는다. 성공이든 실패든 같은 길로 보낸다."""
+    await channel.default_exchange.publish(
+        aio_pika.Message(
+            body=response.model_dump_json(by_alias=True).encode(),
+            content_type="application/json",
+            # 요청과 결과를 잇는 유일한 끈이다. 받은 것을 그대로 돌려준다
+            correlation_id=message.correlation_id,
+            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+        ),
+        routing_key=get_settings().evaluation_mq_result_queue,
+    )
 
 
 async def handle_message(
@@ -27,31 +57,41 @@ async def handle_message(
     """요청 하나를 채점하고 결과를 결과 큐에 넣는다.
 
     본문에는 유저가 쓴 풀이가 들어 있어 로그로 남기지 않는다.
-    message.process()가 정상 종료 시 ACK를, 예외 시 거절을 보낸다.
     """
-    settings = get_settings()
-
     async with message.process():
         started = time.perf_counter()
-        request = EvaluationRequest.model_validate_json(message.body)
-        evaluation = await evaluation_service.evaluate(request)
 
-        response = EvaluationResponse(
-            score=evaluation.score,
-            llm_feedback=evaluation.feedback,
-            keywords=evaluation.keywords,
-        )
-        await channel.default_exchange.publish(
-            aio_pika.Message(
-                body=response.model_dump_json(by_alias=True).encode(),
-                content_type="application/json",
-                # 요청과 결과를 잇는 유일한 끈이다. 그대로 돌려준다
-                correlation_id=message.correlation_id,
-                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+        try:
+            request = EvaluationRequest.model_validate_json(message.body)
+        except ValidationError:
+            # 형식이 틀린 요청은 다시 보내도 똑같이 틀리다. 재시도하지 않는다
+            logger.warning(
+                "읽을 수 없는 채점 요청 (%d바이트, correlation_id=%s)",
+                len(message.body),
+                message.correlation_id,
+            )
+            await publish_response(
+                channel, message, failure("요청 형식이 올바르지 않습니다")
+            )
+            return
+
+        try:
+            evaluation = await evaluation_service.evaluate(request)
+        except Exception:
+            # 일시 오류를 가려내 재시도하는 것은 2단계에서 한다
+            logger.exception("채점 실패 (correlation_id=%s)", message.correlation_id)
+            await publish_response(channel, message, failure("채점에 실패했습니다"))
+            return
+
+        await publish_response(
+            channel,
+            message,
+            EvaluationResponse(
+                score=evaluation.score,
+                llm_feedback=evaluation.feedback,
+                keywords=evaluation.keywords,
             ),
-            routing_key=settings.evaluation_mq_result_queue,
         )
-
         logger.info(
             "채점 완료 (%.2f초, score=%d, correlation_id=%s)",
             time.perf_counter() - started,
