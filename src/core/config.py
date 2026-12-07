@@ -101,11 +101,12 @@ class Settings(BaseSettings):
 
     # 자연어 풀이 채점 큐 소비자. True인 서버만 큐에서 꺼낸다
     evaluation_mq_enabled: bool = False
-    # 큐 이름은 백엔드와 합의한 값으로 바꿔야 한다 (아래는 임시값)
+    # 큐 이름과 옵션(TTL, DLX)은 백엔드가 선언한다. 여기서는 구독만 한다
     evaluation_mq_request_queue: str = "evaluation.request"
     evaluation_mq_result_queue: str = "evaluation.result"
-    # 동시에 처리할 메시지 수. Gemini 쿼터에 맞춰 조절한다
-    evaluation_mq_prefetch: int = 2
+    # 한 번에 쥐는 메시지 수 = 동시 처리 수. 백엔드와 합의한 시작값이고
+    # 분당 호출 한도는 별도의 속도 제한이 맡는다. 부하 테스트로 확정한다
+    evaluation_mq_prefetch: int = 5
 
     log_level: str = "INFO"
 

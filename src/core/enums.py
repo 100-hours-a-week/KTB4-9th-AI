@@ -148,3 +148,18 @@ class ErrorCode(StrEnum):
     BATCH_ALREADY_RUNNING = "BATCH_ALREADY_RUNNING"
 
     INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR"
+
+
+class TaskStatus(StrEnum):
+    """MQ 채점 결과의 성패. 백엔드와 합의한 값이다."""
+
+    SUCCESS = "SUCCESS"
+    FAILURE = "FAILURE"
+
+
+class EvaluationErrorCode(StrEnum):
+    """MQ 채점 실패 사유. 백엔드가 쓰던 코드를 그대로 쓴다."""
+
+    AI_REQUEST_REJECTED = "AI_REQUEST_REJECTED"  # 요청 내용이 잘못됨
+    AI_SERVER_UNAVAILABLE = "AI_SERVER_UNAVAILABLE"  # 재시도 후에도 실패
+    AI_SERVER_TIMEOUT = "AI_SERVER_TIMEOUT"  # 재시도 후에도 시간 초과
