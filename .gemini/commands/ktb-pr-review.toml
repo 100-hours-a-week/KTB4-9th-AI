@@ -1,4 +1,5 @@
-# Gemini PR 리뷰 프롬프트 (.github/workflows/gemini-review.yml 의 `/gemini-review` 명령)
+# Gemini PR 리뷰 프롬프트 (.github/workflows/gemini-review.yml 의 `/ktb-pr-review` 명령)
+# 주의: 파일명을 gemini-review.toml로 두면 run-gemini-cli 액션이 자체 명령으로 덮어씀
 # 기반: google-github-actions/run-gemini-cli .github/commands/gemini-review.toml (Apache-2.0)
 # 변경: 한국어 리뷰, 프로젝트 스택·컨벤션 반영, github-mcp-server v0.27 도구 이름에 맞춤
 description = "Reviews a pull request of KTB4-9th-AI in Korean"

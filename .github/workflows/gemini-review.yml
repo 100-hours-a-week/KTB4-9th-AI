@@ -1,6 +1,6 @@
 # Gemini PR 리뷰 실행 (gemini-dispatch.yml에서 호출)
 # 원본: google-github-actions/run-gemini-cli examples/workflows/pr-review
-# 변경: 액션 버전 고정, 커스텀 한국어 프롬프트(.gemini/commands/gemini-review.toml) 사용,
+# 변경: 액션 버전 고정, 커스텀 한국어 프롬프트(.gemini/commands/ktb-pr-review.toml) 사용,
 #       GCP/Vertex 인증 입력 제거(GEMINI_API_KEY만 사용)
 name: '🔎 Gemini Review'
 
@@ -99,7 +99,7 @@ jobs:
             }
           # 리뷰 대상 정보는 커스텀 명령의 {{args}}로 전달
           prompt: >-
-            /gemini-review
+            /ktb-pr-review
             repository=${{ github.repository }}
             pull_request_number=${{ github.event.pull_request.number || github.event.issue.number }}
             additional_context=${{ inputs.additional_context }}
