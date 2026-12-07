@@ -35,9 +35,9 @@ The workflow passes the target as `key=value` pairs:
 
 ## Step 1: Gather data
 
-1. `pull_request_read` with `method: get` for title, body and metadata. The PR body follows the team template ("작업 내용", "기타"); use it to understand intent.
-2. `pull_request_read` with `method: get_files` for the changed file list.
-3. `pull_request_read` with `method: get_diff` for the diff.
+1. `mcp_github_pull_request_read` with `method: get` for title, body and metadata. The PR body follows the team template ("작업 내용", "기타"); use it to understand intent.
+2. `mcp_github_pull_request_read` with `method: get_files` for the changed file list.
+3. `mcp_github_pull_request_read` with `method: get_diff` for the diff.
 
 Skip generated or data files: `uv.lock`, `results/**`, `evals/results/**`, `*.ipynb`, binary files.
 
@@ -69,19 +69,13 @@ If the same issue appears in several places, comment once and list the other loc
 - `🟡 Medium`: technical debt or deviation from best practice.
 - `🟢 Low`: minor improvement. Comments on tests or docs are at most Medium.
 
-## Step 3: Submit the review
+## Step 3: Submit the review (exactly ONE tool call)
 
-1. `pull_request_review_write` with `method: create` (no `event`) to open a pending review. If it fails because a pending review already exists, continue.
-2. For each comment, `add_comment_to_pending_review` with `subjectType: LINE`, `side: RIGHT` for added lines (`LEFT` for removed lines), and the exact `line` from the diff. Body template:
+Do **not** use `mcp_github_add_comment_to_pending_review` or `method: submit_pending`. They look up the current user via GraphQL `viewer`, which may fail with the GitHub Actions token.
 
-    {{SEVERITY}} {{한국어 설명}}
+Call `mcp_github_pull_request_review_write` **once** with `method: create`, `event: COMMENT` and the full review in `body`. This creates and submits the review in a single call. **Never** use `APPROVE` or `REQUEST_CHANGES`. If the call fails, do not retry more than once.
 
-    ```suggestion
-    {{ready-to-apply code}}
-    ```
-
-   Omit the suggestion block when there is no concrete code change. Suggestions must match the indentation and the exact lines they replace.
-3. `pull_request_review_write` with `method: submit_pending` and `event: COMMENT`. **Never** use `APPROVE` or `REQUEST_CHANGES`. The body must follow this format:
+The `body` must follow this format:
 
     ## 📋 리뷰 요약
 
@@ -94,13 +88,25 @@ If the same issue appears in several places, comment once and list the other loc
     | 🟡 Medium | N |
     | 🟢 Low | N |
 
+    ## 🔎 상세 리뷰
+
+    ### {{SEVERITY}} `path/to/file.py` L{{line}}: 한 줄 요약
+
+    문제 설명과 이유 (한국어, 2~4문장).
+
+    ```python
+    # 개선 제안 코드 (구체적인 변경이 있을 때만)
+    ```
+
+    (지적마다 위 블록 반복, 심각도 높은 순)
+
     ## 🔍 전체 피드백
 
-    - 인라인 코멘트로 다루기 어려운 구조적 관찰이나 반복 패턴만 간결하게.
+    - 개별 지적으로 다루기 어려운 구조적 관찰이나 반복 패턴만 간결하게.
 
-If there are no issues, still submit the review with the summary, all counts 0, and "발견된 문제 없음".
+If there are no issues, still submit the review with the summary, all counts 0, "발견된 문제 없음", and omit the 상세 리뷰 section.
 
 ## Final Instruction
 
-No one reads your console output. The review exists only if you create the pending review, add comments, and submit it with the tools above.
+No one reads your console output. The review exists only if you call `mcp_github_pull_request_review_write` with `method: create` and `event: COMMENT`.
 """

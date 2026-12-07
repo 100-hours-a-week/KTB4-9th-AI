@@ -94,7 +94,11 @@ jobs:
                 }
               },
               "tools": {
-                "core": []
+                "core": [
+                  "mcp_github_pull_request_read",
+                  "mcp_github_pull_request_review_write",
+                  "mcp_github_add_comment_to_pending_review"
+                ]
               }
             }
           # 리뷰 대상 정보는 커스텀 명령의 {{args}}로 전달
