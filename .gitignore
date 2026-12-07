@@ -48,3 +48,7 @@ evals/results/
 # 학습 데이터 (각자 생성)
 training/data/*.json
 training/data/*.jsonl
+# ===== Gemini CLI (PR 리뷰 워크플로우 실행 산출물, 커스텀 명령만 커밋) =====
+.gemini/*
+!.gemini/commands/
+gha-creds-*.json
