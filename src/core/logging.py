@@ -57,7 +57,7 @@ class JsonFormatter(logging.Formatter):
             safe_args = sanitize(args)
         try:
             return str(record.msg) % safe_args if args else str(record.msg)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return str(record.msg)
 
     def format(self, record: logging.LogRecord) -> str:

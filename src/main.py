@@ -14,6 +14,7 @@ from src.core.telemetry import (
     shutdown_telemetry,
 )
 from src.db.session import close_engine, engine
+from src.evaluation_mq.consumer import start_consumer
 from src.router.admin import router as admin_router
 from src.router.evaluation import router as evaluation_router
 from src.router.health import router as health_router
@@ -29,8 +30,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("애플리케이션 시작")
     scheduler = start_scheduler()
     try:
+        mq_connection = await start_consumer()
+    except Exception:
+        # 큐에 못 붙어도 HTTP 경로는 떠야 한다. 재시도는 2단계에서 다룬다
+        logger.exception("채점 소비자를 시작하지 못했다")
+        mq_connection = None
+    try:
         yield
     finally:
+        if mq_connection is not None:
+            # 처리 중이던 메시지는 ACK 전이라 큐로 돌아간다
+            await mq_connection.close()
         if scheduler is not None:
             scheduler.shutdown(wait=False)  # 실행 중인 배치는 취소된다
         await stop_all()

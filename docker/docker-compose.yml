@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: cosmos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cosmos
+      POSTGRES_PASSWORD: cosmos_local_dev
+      POSTGRES_DB: cosmos
+      TZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cosmos -d cosmos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: cosmos-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: cosmos
+      RABBITMQ_DEFAULT_PASS: cosmos_local_dev
+      TZ: Asia/Seoul
+    ports:
+      - "5672:5672"    # 앱이 붙는 포트
+      - "15672:15672"  # 브라우저로 보는 관리 화면
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres_data:
+  rabbitmq_data:

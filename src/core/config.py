@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, SecretStr
@@ -77,6 +78,35 @@ class Settings(BaseSettings):
     batch_enabled: bool = False
     batch_timezone: str = "Asia/Seoul"
     batch_concurrency: int = 5
+    # RabbitMQ 접속 정보. 로컬은 docker/docker-compose.yml의 값을 쓴다
+    rabbitmq_host: str = "localhost"
+    rabbitmq_port: int = 5672
+    rabbitmq_username: str = "cosmos"
+    rabbitmq_password: SecretStr = SecretStr("")
+    rabbitmq_vhost: str = "/"
+    # 관리형 RabbitMQ는 TLS만 받는 경우가 많다. 포트가 5671이면 True
+    rabbitmq_use_tls: bool = False
+
+    @property
+    def rabbitmq_url(self) -> str:
+        scheme = "amqps" if self.rabbitmq_use_tls else "amqp"
+        user = quote(self.rabbitmq_username, safe="")
+        password = quote(self.rabbitmq_password.get_secret_value(), safe="")
+        # vhost의 "/"를 인코딩해야 URL 경로로 쪼개지지 않는다
+        vhost = quote(self.rabbitmq_vhost, safe="")
+        return (
+            f"{scheme}://{user}:{password}"
+            f"@{self.rabbitmq_host}:{self.rabbitmq_port}/{vhost}"
+        )
+
+    # 자연어 풀이 채점 큐 소비자. True인 서버만 큐에서 꺼낸다
+    evaluation_mq_enabled: bool = False
+    # 큐 이름과 옵션(TTL, DLX)은 백엔드가 선언한다. 여기서는 구독만 한다
+    evaluation_mq_request_queue: str = "evaluation.request"
+    evaluation_mq_result_queue: str = "evaluation.result"
+    # 한 번에 쥐는 메시지 수 = 동시 처리 수. 백엔드와 합의한 시작값이고
+    # 분당 호출 한도는 별도의 속도 제한이 맡는다. 부하 테스트로 확정한다
+    evaluation_mq_prefetch: int = 5
 
     log_level: str = "INFO"
 
