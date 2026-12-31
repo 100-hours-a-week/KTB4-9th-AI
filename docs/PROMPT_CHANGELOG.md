@@ -19,6 +19,7 @@
 | 문제 생성 | `src/problem/nodes/generate_problem.py` | `generate_problem` |
 | 지문 모순 검사 | `src/problem/nodes/check_contradiction.py` | `check_contradiction` |
 | 검증용 코드 생성 | `src/problem/nodes/generate_ref_code.py` | `generate_ref_code` |
+| 의도 검증 코드 생성 | `src/problem/nodes/generate_counterexample.py` | `generate_counterexample` |
 | 비공개 테스트케이스 생성 | `src/problem/nodes/generate_testcase.py` | `generate_testcase` |
 | 정답 코드·힌트 생성 | `src/problem/nodes/generate_solution_code.py` | `generate_solution_code` |
 | 채점 키워드 생성 | `src/problem/nodes/generate_nl_keyword.py` | `generate_nl_keyword` |
@@ -49,6 +50,13 @@ v5는 건너뛰었다 (v4에서 v6으로 바로 올림).
 | 버전 | 날짜 | 바꾼 것 | 이유 | 결과 |
 |---|---|---|---|---|
 | v1 | 2026-10-14 | 첫 버전. 의미 검증에 있던 모순 검사를 별도 노드로 분리 | 지문·제약·예시 모순을 코드 실행 전에 거르기 위해 | |
+
+## 의도 검증 코드 생성 (generate_counterexample)
+
+| 버전 | 날짜 | 바꾼 것 | 이유 | 결과 |
+|---|---|---|---|---|
+| v1 | 2026-12-31 | 첫 버전. 제약 최대 크기 입력을 찍는 생성기와, 막은 풀이를 그대로 구현한 반례 코드를 한 응답으로 받음 | 막은 풀이가 정말 떨어지는지 돌려 보려면 코드가 필요함. 기존 비공개 테스트케이스는 입력이 25~82자뿐이라 느린 풀이도 통과해 검증이 성립하지 않음 | |
+
 
 ## 검증용 코드 생성 (generate_ref_code)
 
