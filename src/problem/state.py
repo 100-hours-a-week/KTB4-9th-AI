@@ -9,6 +9,7 @@ from src.core.enums import (
     ConstraintScope,
     Difficulty,
     DiscardReason,
+    ExecutionStatus,
     Language,
     ProblemPurpose,
     Trigger,
@@ -119,6 +120,14 @@ class IntentProbe(BaseModel):
     counterexample_codes: list[str]  # rejected_approaches와 같은 순서, 같은 개수
 
 
+class IntentCheck(BaseModel):
+    """반례 풀이 하나를 돌려 본 결과."""
+
+    approach: str  # 어떤 풀이였는지. rejected_approaches에서 그대로 가져온다
+    status: ExecutionStatus
+    blocked: bool  # 정답을 못 냈으면 True. 오답도 시간 초과도 막힌 것이다
+
+
 def find_limit(
     limits: list[ExecutionLimit], language: Language
 ) -> ExecutionLimit | None:
@@ -182,6 +191,12 @@ class GraphState(BaseModel):
 
     # ---- 출제 의도 (check_intent가 읽는다)
     rejected_approaches: list[RejectedApproach] = Field(default_factory=list)
+    input_generator: str | None = None
+    counterexample_codes: list[str] = Field(default_factory=list)
+    intent_checks: list[IntentCheck] = Field(default_factory=list)
+    # True면 반례가 전부 막혔다. None이면 판정하지 못했다
+    # (레퍼런스가 최대 입력에서 못 끝냈거나 채점 서버 장애)
+    intent_enforced: bool | None = None
 
     # ---- testcase
     hidden_test_cases: list[HiddenTestCase] = Field(default_factory=list)
