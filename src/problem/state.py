@@ -96,6 +96,17 @@ class SolutionCode(BaseModel):
     content: str | None = None
 
 
+class RejectedApproach(BaseModel):
+    """이 문제에서 통과하면 안 되는 풀이와, 막은 방법.
+
+    출제 의도를 가진 카테고리에서만 생성한다. check_intent가 이 목록을
+    실제 코드로 옮겨 돌려 보고, 통과해 버리면 의도를 잃은 문제로 폐기한다.
+    """
+
+    approach: str  # 통과하면 안 되는 풀이
+    blocked_by: str  # 어떤 제약으로 막았는지
+
+
 def find_limit(
     limits: list[ExecutionLimit], language: Language
 ) -> ExecutionLimit | None:
@@ -156,6 +167,9 @@ class GraphState(BaseModel):
     problem_examples: list[ProblemExample] = Field(default_factory=list)
     input_constraints: list[InputConstraint] = Field(default_factory=list)
     execution_limits: list[ExecutionLimit] = Field(default_factory=list)
+
+    # ---- 출제 의도 (check_intent가 읽는다)
+    rejected_approaches: list[RejectedApproach] = Field(default_factory=list)
 
     # ---- testcase
     hidden_test_cases: list[HiddenTestCase] = Field(default_factory=list)
