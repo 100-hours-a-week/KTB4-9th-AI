@@ -12,6 +12,7 @@ from src.core.config import get_settings
 from src.core.enums import Category, Difficulty, Language, Trigger
 from src.db.repository import FewshotSeedRepository
 from src.db.session import session_scope
+from src.problem.intents import render_intent
 from src.problem.state import (
     MAX_CATEGORY_REASON_LENGTH,
     MAX_CONTENT_LENGTH,
@@ -24,14 +25,14 @@ from src.problem.state import (
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "generate_problem/v11"
+PROMPT_VERSION = "generate_problem/v12"
 
 GENERATE_PROBLEM_PROMPT = """당신은 코딩 테스트 문제 출제자다.
 
 [요청]
 난이도: {difficulty}
 카테고리: {category} (category에 그대로 적는다)
-
+{category_intent}
 [참고 문제] (형식과 난이도 감각만 참고하고 내용을 복제하지 않는다)
 {few_shot}
 
@@ -184,6 +185,7 @@ def build_prompt(
     return GENERATE_PROBLEM_PROMPT.format(
         difficulty=difficulty.value,
         category=category.value,
+        category_intent=render_intent(category),
         few_shot=render_few_shot(few_shot),
         languages=", ".join(lang.value for lang in Language),
         max_title=MAX_TITLE_LENGTH,
