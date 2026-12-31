@@ -3,7 +3,11 @@ import pytest
 from src.client.judge0 import RunResult
 from src.core.enums import ExecutionStatus
 from src.problem.nodes import check_intent as module
-from src.problem.nodes.check_intent import check_intent, looks_like_cheating
+from src.problem.nodes.check_intent import (
+    answer_too_small,
+    check_intent,
+    looks_like_cheating,
+)
 from src.problem.state import GraphState, RejectedApproach
 from tests import fake_nodes
 
@@ -67,9 +71,9 @@ async def test_반례가_전부_막히면_의도가_강제된_것이다(monkeypa
     fix_run(
         monkeypatch,
         ok("1 2 3"),  # 생성기
-        ok("42"),  # 레퍼런스 = 정답
+        ok("50000"),  # 레퍼런스 = 정답
         failed(ExecutionStatus.TIMED_OUT),  # 반례 1: 시간 초과
-        ok("41"),  # 반례 2: 오답
+        ok("49999"),  # 반례 2: 오답
     )
     result = await check_intent(await make_state())
 
@@ -79,7 +83,7 @@ async def test_반례가_전부_막히면_의도가_강제된_것이다(monkeypa
 
 @pytest.mark.asyncio
 async def test_반례_하나라도_정답을_내면_의도가_강제되지_않은_것이다(monkeypatch):
-    fix_run(monkeypatch, ok("1 2 3"), ok("42"), ok("42"), ok("41"))
+    fix_run(monkeypatch, ok("1 2 3"), ok("50000"), ok("50000"), ok("49999"))
     result = await check_intent(await make_state())
 
     assert result["intent_enforced"] is False
@@ -89,7 +93,7 @@ async def test_반례_하나라도_정답을_내면_의도가_강제되지_않�
 @pytest.mark.asyncio
 async def test_오답도_막힌_것으로_센다(monkeypatch):
     """평균 공식 같은 반례는 빠르게 돌고 틀린 답을 낸다. 그것도 막힌 것이다."""
-    fix_run(monkeypatch, ok("1 2 3"), ok("42"), ok("41"), ok("40"))
+    fix_run(monkeypatch, ok("1 2 3"), ok("50000"), ok("49999"), ok("49998"))
     result = await check_intent(await make_state())
 
     assert result["intent_enforced"] is True
@@ -123,13 +127,34 @@ async def test_반례_실행에_서버_오류가_나면_판정하지_않는다(m
     fix_run(
         monkeypatch,
         ok("1 2 3"),
-        ok("42"),
+        ok("50000"),
         failed(ExecutionStatus.INTERNAL_ERROR),
-        ok("41"),
+        ok("49999"),
     )
     result = await check_intent(await make_state())
 
     assert result["intent_enforced"] is None
+
+
+@pytest.mark.asyncio
+async def test_정답이_작으면_판정하지_않는다(monkeypatch):
+    """1부터 훑는 풀이도 금방 끝나서 느린 풀이를 가려낼 수 없다.
+
+    생성기가 입력은 크게 만들었는데 정답이 범위 맨 아래에 놓인 경우다.
+    반례가 통과해도 문제가 허술한 건지 입력이 시시한 건지 구분할 수 없다.
+    """
+    seen = fix_run(monkeypatch, ok("1 2 3"), ok("7"))
+    result = await check_intent(await make_state())
+
+    assert result["intent_enforced"] is None
+    assert "intent_checks" not in result
+    assert len(seen) == 2  # 생성기와 레퍼런스까지만 돌고 반례는 안 돈다
+
+
+def test_숫자가_아닌_정답은_크기를_따지지_않는다():
+    assert answer_too_small("7") is True
+    assert answer_too_small("50000") is False
+    assert answer_too_small("YES") is False
 
 
 # ── 건너뛰기와 치팅 ─────────────────────────────────────────────────
@@ -166,8 +191,8 @@ async def test_치팅한_반례는_판정에서_뺀다(monkeypatch):
     seen = fix_run(
         monkeypatch,
         ok("1 2 3"),  # 생성기
-        ok("42"),  # 레퍼런스
-        ok("41"),  # 정직한 반례 하나만 돈다
+        ok("50000"),  # 레퍼런스
+        ok("49999"),  # 정직한 반례 하나만 돈다
     )
     cheating = "while low <= high:\n    mid = (low + high) // 2\nprint(42)"
     result = await check_intent(

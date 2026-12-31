@@ -8,7 +8,7 @@ from src.problem.state import GraphState, IntentProbe
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "generate_counterexample/v2"
+PROMPT_VERSION = "generate_counterexample/v3"
 COUNTEREXAMPLE_LANGUAGE = Language.PYTHON
 # 채점 서버(judge0 language_id 71)의 파이썬 버전. 서버를 올리면 같이 바꾼다.
 COUNTEREXAMPLE_RUNTIME = "Python 3.8"
@@ -41,6 +41,8 @@ GENERATE_COUNTEREXAMPLE_PROMPT = """당신은 알고리즘 문제의 검증 코�
 2. counterexample_codes
    위 [통과하면 안 되는 풀이]를 하나씩 그대로 구현한 코드. {count}개다.
    - 순서와 개수를 [통과하면 안 되는 풀이]와 똑같이 맞춘다.
+   - 선언이 "1부터 1씩"이면 정말 1부터 시작한다. 더 나은 시작점을 고르거나
+     탐색 범위를 좁히지 않는다. 느리게 도는 것이 목적이다.
    - 설명대로만 구현한다. 더 빠르게 고치거나 올바른 풀이로 바꾸지 않는다.
      이 코드들은 떨어지는 것이 목적이다. 올바르게 고치면 검증이 무의미해진다.
    - 표준 입력으로 읽고 표준 출력으로 쓴다. 출력 형식을 지킨다.
