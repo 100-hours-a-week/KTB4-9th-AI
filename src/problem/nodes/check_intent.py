@@ -58,6 +58,10 @@ async def check_intent(state: GraphState) -> dict:
     if not state.input_generator or not state.counterexample_codes:
         return {}
 
+    if len(state.rejected_approaches) != len(state.counterexample_codes):
+        logger.warning("의도 검증 건너뜀: 막은 풀이와 반례 코드 개수가 다름")
+        return {}
+
     limit = find_limit(state.execution_limits, INTENT_LANGUAGE)
     if limit is None or not state.reference_code:
         logger.warning("의도 검증 건너뜀: 실행 제한 또는 레퍼런스 코드 없음")
@@ -80,10 +84,6 @@ async def check_intent(state: GraphState) -> dict:
         return {"intent_enforced": None}
 
     answer = reference.stdout.strip()
-
-    if len(state.rejected_approaches) != len(state.counterexample_codes):
-        logger.warning("의도 검증 건너뜀: 막은 풀이와 반례 코드 개수가 다름")
-        return {}
 
     pairs = list(
         zip(state.rejected_approaches, state.counterexample_codes, strict=True)
