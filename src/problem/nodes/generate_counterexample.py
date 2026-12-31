@@ -8,7 +8,7 @@ from src.problem.state import GraphState, IntentProbe
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "generate_counterexample/v1"
+PROMPT_VERSION = "generate_counterexample/v2"
 COUNTEREXAMPLE_LANGUAGE = Language.PYTHON
 # 채점 서버(judge0 language_id 71)의 파이썬 버전. 서버를 올리면 같이 바꾼다.
 COUNTEREXAMPLE_RUNTIME = "Python 3.8"
@@ -28,6 +28,10 @@ GENERATE_COUNTEREXAMPLE_PROMPT = """당신은 알고리즘 문제의 검증 코�
    이 문제의 제약을 가장 크게 채운 입력 하나를 표준 출력으로 찍는 코드.
    - 제약에 적힌 최댓값을 그대로 쓴다. N의 최댓값이 100000이면 100000을 쓴다.
      작은 값으로 줄이면 느린 풀이가 통과해 버려 검증이 성립하지 않는다.
+   - 정답이 탐색 범위의 양 끝에서 모두 멀리 떨어지게 만든다.
+     정답이 범위의 맨 아래(0이나 1)나 맨 위에 있으면 1부터 훑는 풀이가
+     두세 번 만에 끝나 버려서 느린 풀이를 걸러내지 못한다.
+     입력이 커도 정답이 작으면 검증이 성립하지 않는다.
    - 입력 형식을 글자 그대로 지킨다. 줄 수, 공백, 값의 순서가 같아야 한다.
    - 값은 random으로 만들되 맨 앞에 random.seed(20261231)을 둔다.
    - 값을 고르게 두지 않는다. 치우친 값이 섞여야 평균 같은 간단한 식으로
