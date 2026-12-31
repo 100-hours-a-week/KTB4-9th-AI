@@ -6,6 +6,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from src.problem.nodes.check_contradiction import check_contradiction
 from src.problem.nodes.check_duplicate import check_duplicate
+from src.problem.nodes.check_intent import check_intent
 from src.problem.nodes.discard_problem import discard_problem
 from src.problem.nodes.finalize import finalize
 from src.problem.nodes.generate_counterexample import generate_counterexample
@@ -62,6 +63,7 @@ DEFAULT_NODES: dict[str, NodeFn] = {
     "generate_ref_code": generate_ref_code,
     "semantic_validate": semantic_validate,
     "generate_counterexample": generate_counterexample,
+    "check_intent": check_intent,
     "generate_testcase": generate_testcase,
     "generate_solution_code": generate_solution_code,
     "generate_nl_keyword": generate_nl_keyword,
@@ -148,8 +150,9 @@ def build_graph(overrides: dict[str, NodeFn] | None = None) -> CompiledStateGrap
         route_after_semantic,
         ["generate_counterexample", "generate_ref_code", "discard_problem"],
     )
+    builder.add_edge("generate_counterexample", "check_intent")
     for name in PARALLEL_NODES:  # 셋을 동시에 띄운다
-        builder.add_edge("generate_counterexample", name)
+        builder.add_edge("check_intent", name)
     builder.add_edge(PARALLEL_NODES, "collect_parallel")  # 셋 다 끝날 때까지 대기
     builder.add_conditional_edges(
         "collect_parallel", route_after_parallel, ["finalize", "discard_problem"]
