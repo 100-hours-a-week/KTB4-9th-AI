@@ -107,6 +107,18 @@ class RejectedApproach(BaseModel):
     blocked_by: str  # 어떤 제약으로 막았는지
 
 
+class IntentProbe(BaseModel):
+    """의도 검증에 쓸 코드 묶음. generate_counterexample이 한 번에 받는다.
+
+    반례 풀이를 돌리려면 제약 최대 크기의 입력이 필요한데, LLM은 숫자
+    10만 개를 글자로 쓸 수 없다. 그래서 입력 자체가 아니라 입력을 찍어내는
+    스크립트를 받는다. judge0 안에서 돌려 큰 입력을 얻는다.
+    """
+
+    input_generator: str  # 제약 최대 크기 입력을 표준 출력으로 찍는 파이썬 코드
+    counterexample_codes: list[str]  # rejected_approaches와 같은 순서, 같은 개수
+
+
 def find_limit(
     limits: list[ExecutionLimit], language: Language
 ) -> ExecutionLimit | None:

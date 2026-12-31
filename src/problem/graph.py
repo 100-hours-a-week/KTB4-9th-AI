@@ -8,6 +8,7 @@ from src.problem.nodes.check_contradiction import check_contradiction
 from src.problem.nodes.check_duplicate import check_duplicate
 from src.problem.nodes.discard_problem import discard_problem
 from src.problem.nodes.finalize import finalize
+from src.problem.nodes.generate_counterexample import generate_counterexample
 from src.problem.nodes.generate_nl_keyword import generate_nl_keyword
 from src.problem.nodes.generate_problem import generate_problem
 from src.problem.nodes.generate_ref_code import generate_ref_code
@@ -60,6 +61,7 @@ DEFAULT_NODES: dict[str, NodeFn] = {
     "check_contradiction": check_contradiction,
     "generate_ref_code": generate_ref_code,
     "semantic_validate": semantic_validate,
+    "generate_counterexample": generate_counterexample,
     "generate_testcase": generate_testcase,
     "generate_solution_code": generate_solution_code,
     "generate_nl_keyword": generate_nl_keyword,
@@ -88,17 +90,17 @@ def route_after_contradiction(state: GraphState) -> str:
     return "generate_ref_code"
 
 
-def route_after_semantic(state: GraphState) -> str | list[str]:
+def route_after_semantic(state: GraphState) -> str:
     """
     의미 검증 결과에 따라 분기한다.
 
-    폐기면 폐기, 통과면 후속 생성 노드 3개를 병렬 실행,
+    폐기면 폐기, 통과면 의도 검증 코드 생성,
     그 외(실행 오류·예시 불일치)는 검증용 코드를 다시 생성한다.
     """
     if state.is_discarded:
         return "discard_problem"
     if state.is_semantically_valid:
-        return PARALLEL_NODES
+        return "generate_counterexample"
     return "generate_ref_code"
 
 
@@ -144,8 +146,10 @@ def build_graph(overrides: dict[str, NodeFn] | None = None) -> CompiledStateGrap
     builder.add_conditional_edges(
         "semantic_validate",
         route_after_semantic,
-        [*PARALLEL_NODES, "generate_ref_code", "discard_problem"],
+        ["generate_counterexample", "generate_ref_code", "discard_problem"],
     )
+    for name in PARALLEL_NODES:  # 셋을 동시에 띄운다
+        builder.add_edge("generate_counterexample", name)
     builder.add_edge(PARALLEL_NODES, "collect_parallel")  # 셋 다 끝날 때까지 대기
     builder.add_conditional_edges(
         "collect_parallel", route_after_parallel, ["finalize", "discard_problem"]
