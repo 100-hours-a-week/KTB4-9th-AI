@@ -21,11 +21,12 @@ from src.problem.state import (
     GraphState,
     InputConstraint,
     ProblemExample,
+    RejectedApproach,
 )
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "generate_problem/v12"
+PROMPT_VERSION = "generate_problem/v13"
 
 GENERATE_PROBLEM_PROMPT = """당신은 코딩 테스트 문제 출제자다.
 
@@ -95,6 +96,10 @@ class GeneratedProblem(BaseModel):
     output_format: str
     input_constraints: list[InputConstraint]
     execution_limits: list[ExecutionLimit]
+    # 출제 의도가 있는 카테고리만 채운다. 없으면 빈 목록
+    rejected_approaches: list[RejectedApproach] = Field(
+        default_factory=list, max_length=3
+    )
     problem_examples: list[ProblemExample]
 
 
@@ -244,5 +249,6 @@ async def generate_problem(state: GraphState) -> dict:
         "input_constraints": problem.input_constraints,
         "execution_limits": problem.execution_limits,
         "problem_examples": problem.problem_examples,
+        "rejected_approaches": problem.rejected_approaches,
         "node_models": {"generate_problem": called},
     }

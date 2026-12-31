@@ -19,7 +19,7 @@ from src.problem.nodes.generate_problem import (
     generate_problem,
     resolve_category,
 )
-from src.problem.state import GraphState, ProblemExample
+from src.problem.state import GraphState, ProblemExample, RejectedApproach
 
 VALID_PROBLEM = {
     "difficulty": "LV2",
@@ -265,6 +265,57 @@ def test_프롬프트에_핵심_풀이_아이디어_규칙이_있다():
     prompt = build_prompt(Difficulty.LV2, Category.DP, [])
 
     assert "algorithm_core" in prompt
+
+
+def test_의도를_쓴_카테고리만_출제_의도가_붙는다():
+    bs = build_prompt(Difficulty.LV2, Category.BINARY_SEARCH, [])
+    hs = build_prompt(Difficulty.LV2, Category.HASH, [])
+
+    assert "[출제 의도]" in bs
+    assert "[통과하면 안 되는 풀이]" in bs
+    assert "[출제 의도]" not in hs
+
+
+def test_막은_풀이_지시는_의도_블록_안에만_있다():
+    """지시가 공통 규칙으로 새면 의도 없는 카테고리까지 프롬프트가 바뀐다."""
+    bs = build_prompt(Difficulty.LV2, Category.BINARY_SEARCH, [])
+    hs = build_prompt(Difficulty.LV2, Category.HASH, [])
+
+    assert "rejected_approaches" in bs
+    assert "rejected_approaches" not in hs
+
+
+def test_막은_풀이는_비어_있어도_된다():
+    """의도를 쓰지 않은 카테고리는 이 필드를 채우지 않는다."""
+    assert make_problem().rejected_approaches == []
+
+
+def test_막은_풀이는_세_개를_넘을_수_없다():
+    """반례 하나당 3단계에서 코드 생성과 실행이 붙어 개수를 묶어 둔다."""
+    too_many = [{"approach": f"풀이 {i}", "blocked_by": "제약"} for i in range(4)]
+
+    with pytest.raises(ValidationError):
+        make_problem(rejected_approaches=too_many)
+
+
+@pytest.mark.asyncio
+async def test_막은_풀이를_상태로_옮긴다(monkeypatch):
+    fix_structured_response(
+        monkeypatch,
+        result=make_problem(
+            rejected_approaches=[
+                {
+                    "approach": "답 후보를 1부터 1씩 늘리며 확인한다",
+                    "blocked_by": "답의 범위를 10^9로 잡아 시간 초과가 나게 함",
+                }
+            ]
+        ),
+    )
+    result = await generate_problem(make_state())
+
+    moved = result["rejected_approaches"][0]
+    assert isinstance(moved, RejectedApproach)
+    assert moved.approach.startswith("답 후보를")
 
 
 @pytest.mark.asyncio
