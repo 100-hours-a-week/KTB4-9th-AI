@@ -121,6 +121,11 @@ class DiscardReason(StrEnum):
     REFERENCE_CODE_FAILED = "REFERENCE_CODE_FAILED"  # 레퍼런스 코드 실행 자체가 실패
     MAX_ATTEMPT_EXCEEDED = "MAX_ATTEMPT_EXCEEDED"  # 재시도 한도 초과
 
+    # 의도 검증 (check_intent)
+    # 반례 풀이가 최대 크기 입력에서 정답을 냈다. 의도한 알고리즘이 강제되지
+    # 않는다는 뜻이다. 아직 쓰지 않는다. 판정 비율을 재고 나서 켠다.
+    INTENT_NOT_ENFORCED = "INTENT_NOT_ENFORCED"
+
     # 공통
     LLM_ERROR = "LLM_ERROR"  # LLM 호출 또는 구조화 응답 해석 실패
     EXECUTOR_ERROR = "EXECUTOR_ERROR"  # 채점 서버 장애 또는 결과 대기 초과

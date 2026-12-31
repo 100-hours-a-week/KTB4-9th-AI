@@ -193,6 +193,10 @@ class GraphState(BaseModel):
     rejected_approaches: list[RejectedApproach] = Field(default_factory=list)
     input_generator: str | None = None
     counterexample_codes: list[str] = Field(default_factory=list)
+    intent_checks: list[IntentCheck] = Field(default_factory=list)
+    # True면 반례가 전부 막혔다. None이면 판정하지 못했다
+    # (레퍼런스가 최대 입력에서 못 끝냈거나 채점 서버 장애)
+    intent_enforced: bool | None = None
 
     # ---- testcase
     hidden_test_cases: list[HiddenTestCase] = Field(default_factory=list)
