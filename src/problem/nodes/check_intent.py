@@ -15,6 +15,20 @@ INTENT_LANGUAGE = Language.PYTHON
 GENERATOR_LIMIT = ExecutionLimit(
     language=INTENT_LANGUAGE, time_limit_ms=10_000, memory_limit_kb=512_000
 )
+# 정답이 이보다 작으면 1부터 훑는 풀이도 금방 끝나서 느린 풀이를 가려낼 수 없다.
+# 판정 함수가 O(N)이고 N이 10^5까지면 1000번은 훑어야 10^8 연산이 되어 비로소
+# 느려진다. 그 아래는 반례가 통과해도 문제가 허술한 건지 입력이 시시한 건지
+# 구분할 수 없다.
+MIN_ANSWER_FOR_JUDGMENT = 1000
+
+
+def answer_too_small(answer: str) -> bool:
+    """정답이 탐색 범위 아래쪽에 붙어 있어 판정이 성립하지 않는지 본다."""
+    try:
+        return abs(int(answer.strip().split()[0])) < MIN_ANSWER_FOR_JUDGMENT
+    except ValueError, IndexError:
+        return False  # 숫자가 아니면 판단하지 않는다
+
 
 # 선형 탐색이라 선언해 놓고 이분 탐색을 써 놓은 반례를 걸러낸다.
 # 그대로 돌리면 정답을 빠르게 내서 "의도 미강제"로 오판되고 멀쩡한 문제가 버려진다.
@@ -84,6 +98,11 @@ async def check_intent(state: GraphState) -> dict:
         return {"intent_enforced": None}
 
     answer = reference.stdout.strip()
+    if answer_too_small(answer):
+        logger.info(
+            "의도 검증 불가: 정답이 작아 느린 풀이도 금방 끝남 (%s)", answer[:20]
+        )
+        return {"intent_enforced": None}
 
     pairs = list(
         zip(state.rejected_approaches, state.counterexample_codes, strict=True)
