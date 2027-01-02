@@ -8,7 +8,7 @@ from src.problem.state import GraphState, IntentProbe
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "generate_counterexample/v1"
+PROMPT_VERSION = "generate_counterexample/v3"
 COUNTEREXAMPLE_LANGUAGE = Language.PYTHON
 # 채점 서버(judge0 language_id 71)의 파이썬 버전. 서버를 올리면 같이 바꾼다.
 COUNTEREXAMPLE_RUNTIME = "Python 3.8"
@@ -28,6 +28,10 @@ GENERATE_COUNTEREXAMPLE_PROMPT = """당신은 알고리즘 문제의 검증 코�
    이 문제의 제약을 가장 크게 채운 입력 하나를 표준 출력으로 찍는 코드.
    - 제약에 적힌 최댓값을 그대로 쓴다. N의 최댓값이 100000이면 100000을 쓴다.
      작은 값으로 줄이면 느린 풀이가 통과해 버려 검증이 성립하지 않는다.
+   - 정답이 탐색 범위의 양 끝에서 모두 멀리 떨어지게 만든다.
+     정답이 범위의 맨 아래(0이나 1)나 맨 위에 있으면 1부터 훑는 풀이가
+     두세 번 만에 끝나 버려서 느린 풀이를 걸러내지 못한다.
+     입력이 커도 정답이 작으면 검증이 성립하지 않는다.
    - 입력 형식을 글자 그대로 지킨다. 줄 수, 공백, 값의 순서가 같아야 한다.
    - 값은 random으로 만들되 맨 앞에 random.seed(20261231)을 둔다.
    - 값을 고르게 두지 않는다. 치우친 값이 섞여야 평균 같은 간단한 식으로
@@ -37,6 +41,8 @@ GENERATE_COUNTEREXAMPLE_PROMPT = """당신은 알고리즘 문제의 검증 코�
 2. counterexample_codes
    위 [통과하면 안 되는 풀이]를 하나씩 그대로 구현한 코드. {count}개다.
    - 순서와 개수를 [통과하면 안 되는 풀이]와 똑같이 맞춘다.
+   - 선언이 "1부터 1씩"이면 정말 1부터 시작한다. 더 나은 시작점을 고르거나
+     탐색 범위를 좁히지 않는다. 느리게 도는 것이 목적이다.
    - 설명대로만 구현한다. 더 빠르게 고치거나 올바른 풀이로 바꾸지 않는다.
      이 코드들은 떨어지는 것이 목적이다. 올바르게 고치면 검증이 무의미해진다.
    - 표준 입력으로 읽고 표준 출력으로 쓴다. 출력 형식을 지킨다.
