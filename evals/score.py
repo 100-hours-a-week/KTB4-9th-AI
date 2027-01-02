@@ -96,6 +96,10 @@ class ScoreRow(Row):
     seconds: float
     node_seconds: dict[str, float]
     node_calls: dict[str, int]  # generate_ref_code 횟수 = 의미 검증 시도 횟수
+    # 의도 검증 (check_intent). 의도가 없는 카테고리는 셋 다 비어 있다
+    intent_enforced: bool | None = None  # None이면 판정하지 못함
+    intent_blocked: int | None = None  # 막힌 반례 수
+    intent_total: int | None = None  # 판정에 쓴 반례 수
     started_at: datetime
 
 
@@ -261,6 +265,10 @@ async def score_one(
             "node_calls": dict(trace.calls),
             "started_at": started_at,
         }
+        if result is not None:
+            row["intent_enforced"] = result.intent_enforced
+            row["intent_blocked"] = sum(c.blocked for c in result.intent_checks)
+            row["intent_total"] = len(result.intent_checks)
         if result is None:
             score_row = ScoreRow(
                 **row,
